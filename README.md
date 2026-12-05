@@ -42,3 +42,66 @@ deactivate
 ```
 
 Linux/macOS: `python3 -m venv venv`, `source venv/bin/activate`.
+# Docker Setup
+
+This project is containerized using a `Dockerfile` (`python:3.13-slim`), running `app.py` on port `5000` with persistent CSV storage.
+
+## Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/)
+
+## File
+
+- `Dockerfile` — Builds the `python:3.13-slim` image, installs dependencies from `requirements.txt`, copies `app.py` and `contacts.csv`, exposes port `5000`, and configures a health check on `http://127.0.0.1:5000/`.
+
+## Build and Run
+
+1. Build the Docker image:
+
+```bash
+docker build -t annuaire-contacts:latest .
+```
+
+2. Run the container with `contacts.csv` mounted for persistence:
+
+- **Linux / macOS / Git Bash:**
+  ```bash
+  docker run -d \
+    --name annuaire-contacts \
+    -p 5000:5000 \
+    -v "$(pwd)/contacts.csv:/app/contacts.csv" \
+    --restart unless-stopped \
+    annuaire-contacts:latest
+  ```
+- **Windows PowerShell:**
+  ```powershell
+  docker run -d --name annuaire-contacts -p 5000:5000 -v "${PWD}/contacts.csv:/app/contacts.csv" --restart unless-stopped annuaire-contacts:latest
+  ```
+
+3. Open the application in your browser:
+
+```text
+http://localhost:5000
+```
+
+### Useful Docker Commands
+
+- View logs:
+  ```bash
+  docker logs -f annuaire-contacts
+  ```
+- Check container status and health:
+  ```bash
+  docker ps
+  ```
+- Stop and remove the container:
+  ```bash
+  docker stop annuaire-contacts
+  docker rm annuaire-contacts
+  ```
+
+## Persistence & Health Check
+
+- **Data persistence:** Host `./contacts.csv` is bind-mounted to `/app/contacts.csv` in the container, so contact changes persist even if you stop, remove, and recreate the container. Make sure `contacts.csv` exists as a file on the host before starting the container.
+- **Health check:** Docker polls `http://127.0.0.1:5000/` every `30s` (with a `5s` timeout, `5s` start period, and `3` retries).
+
