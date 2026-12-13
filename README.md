@@ -111,4 +111,12 @@ docker run -d --name devops-project-container -p 5000:5000 -v "${PWD}\contacts.c
 docker stop devops-project-container
 docker rm devops-project-container
 ```
+### Avec Docker Compose
 
+```
+# Construire et lancer le conteneur en arrière-plan
+docker compose up -d --build
+
+# Arrêter et supprimer le conteneur
+docker compose down
+```
