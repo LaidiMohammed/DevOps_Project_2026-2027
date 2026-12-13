@@ -1,107 +1,109 @@
-# DevOps Project (2026–2027)
+# Mini-Projet DevOps — Industrialisation d'un Annuaire de Contacts (Docker & GitHub Actions)
 
-A Python Flask contact-management web application with automated `pytest` tests.
-This is the **clean repository** owned by **LaidiMohammed** (repo admin).
+**Université Oran 1 - Ahmed Ben Bella**
 
-Repository: https://github.com/LaidiMohammed/DevOps_Project_2026-2027
+**FSEA - Département Informatique | M1 SI — Matière DevOps**
 
-## Project structure (base commit)
+**Année universitaire : 2026–2027**
 
-* `app.py` — Flask application (port 5000)
-* `contacts.csv` — contact data storage
-* `test_app.py` — 4 pytest tests
-* `requirements.txt` — `Flask>=3.0.0`, `pytest>=8.0.0`
-* `.gitignore` — ignores `venv/`, `__pycache__/`, `.pytest_cache/`
-* `docs/TEAM_INSTRUCTIONS.md` — **instructions for each team member**
+## 1. Membres de l'équipe
 
-Docker files and the CI/CD workflow are **not** in the base commit on purpose:
-each teammate adds their own deliverables on their own branch, so the Git history
-shows who really did what.
+* **CHAIBDRA Djawed** (`@djawedch`)
 
-## Team roles
+* **LAIDI Mohammed** (`@LaidiMohammed`)
 
-| Member | Role | Branch | Deliverable |
-|---|---|---|---|
-| LaidiMohammed (repo owner) | Git / repository responsible | `main` | repo creation, base commit, branches, branch protection, PR merges |
-| Teammate 1 | CI/CD | `cicd` | `.github/workflows/ci.yml` (tests + Docker build) |
-| Teammate 2 | Docker | `docker` | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `docs/DOCKER.md` |
+* **DAIRA Islem** (`@dairaislem06-netizen`)
 
-**Read `docs/TEAM_INSTRUCTIONS.md` before starting.**
+## 2. Lien vers le dépôt GitHub
 
-## Local setup (Windows PowerShell)
+* **Dépôt GitHub :** <https://github.com/LaidiMohammed/DevOps_Project_2026-2027>
 
-```powershell
-git clone https://github.com/LaidiMohammed/DevOps_Project_2026-2027.git
-cd DevOps_Project_2026-2027
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-pytest                     # expected: 4 passed
-python app.py              # http://127.0.0.1:5000
-deactivate
+* **Image Docker (GHCR) :** `ghcr.io/laidimohammed/devops_project_2026-2027:latest`
+
+## 3. Présentation du projet et architecture CI/CD
+
+Ce projet consiste à industrialiser le cycle de vie d'une application web développée en **Python (Flask)** permettant de gérer un annuaire de contacts (`id`, `nom`, `prenom`, `telephone`, `email`) avec persistance des données dans un fichier `contacts.csv`.
+
+À chaque `push` sur la branche principale `main`, le pipeline **GitHub Actions** (`.github/workflows/ci-cd.yml`) exécute automatiquement trois étapes séquentielles :
+
+1. **Build :** Construction de l'image Docker de l'application et publication (`push`) sur **GitHub Container Registry (GHCR)** avec les tags `:latest` et `:${{ github.sha }}`.
+
+2. **Test :** Installation des dépendances Python (`requirements.txt`) et exécution de la suite de tests automatisés avec `pytest -v`.
+
+3. **Deploy :** Récupération (`pull`) de l'image depuis GHCR, création d'un répertoire persistant pour `contacts.csv`, lancement du conteneur `annuaire-contacts` sur le port `5000` avec montage de volume (`-v`), et vérification automatique de la disponibilité de l'application via `curl http://localhost:5000/`.
+
+## 4. Captures d'écran du Pipeline CI/CD et du Registre GHCR
+
+### 4.1 Vue d'ensemble du Pipeline CI/CD (Build, Test, Deploy en vert)
+
+### 4.2 Étape Build & Push vers GitHub Container Registry (GHCR)
+
+### 4.3 Étape Test (Exécution de Pytest)
+
+### 4.4 Étape Deploy (Conteneur avec volume persistant & Health Check port 5000)
+
+### 4.5 Image publiée dans GitHub Container Registry (GHCR)
+
+## 5. Difficultés rencontrées et solutions apportées
+
+### Difficulté 1 : Restrictions de push sur la branche `main` pour les collaborateurs
+
+* **Problème rencontré :** Après avoir été invité en tant que collaborateur sur le dépôt `LaidiMohammed/DevOps_Project_2026-2027`, les règles de protection de branche bloquaient le `push` direct vers la branche `main`, empêchant le déclenchement du pipeline CI/CD.
+
+* **Solution apportée :** Le propriétaire du dépôt (`LaidiMohammed`) a désactivé les restrictions de push sur la branche `main` dans les paramètres du dépôt (**Settings → Branches**), permettant à tous les membres de l'équipe de pousser leurs commits et de déclencher le workflow automatiquement.
+
+### Difficulté 2 : Échec de la première version du pipeline CI/CD (Buildx, noms en majuscules, montage de volume et visibilité GHCR)
+
+* **Problème rencontré :** La première version du fichier `.github/workflows/ci-cd.yml` présentait plusieurs problèmes lors de l'exécution :
+
+  1. **Configuration Buildx / Pull :** L'ajout manuel de `docker/setup-buildx-action@v3` et la résolution de la variable d'environnement `IMAGE_NAME` avant sa conversion en minuscules provoquaient des erreurs lors du `build` et du `docker pull`.
+
+  2. **Persistance du fichier `contacts.csv` :** Monter directement un fichier unique (`-v ".../contacts.csv:/app/contacts.csv"`) sans passer par un répertoire dédié ni la variable d'environnement `CSV_FILE` posait des problèmes de synchronisation et d'initialisation du fichier CSV dans le conteneur.
+
+  3. **Visibilité du package GHCR :** Le package généré sur GHCR étant privé par défaut sous le compte du propriétaire, les collaborateurs ne pouvaient pas le consulter directement dans l'onglet **Packages**.
+
+* **Solution apportée :**
+
+  1. **Normalisation propre de l'image :** Calcul explicite du nom de l'image en minuscules dans chaque job (`build` et `deploy`) via `tr '[:upper:]' '[:lower:]'` et simplification de l'étape `docker/build-push-action@v6`.
+
+  2. **Montage d'un répertoire persistant :** Création d'un dossier dédié (`$DATA_DIR`) monté sur `/app/data` avec passage explicite de `-e CSV_FILE=/app/data/contacts.csv` au démarrage du conteneur.
+
+  3. **Activation de la visibilité du package :** Le propriétaire du dépôt a rendu le package `devops_project_2026-2027` public et lié au dépôt dans **Package settings**, permettant à toute l'équipe (et à l'enseignante) de vérifier la publication de l'image.
+
+## 6. Exécution locale avec Docker
+
+Pour tester l'application localement avec persistance des données dans le fichier `contacts.csv` :
+
+### Sur Linux / macOS (Bash)
+
+```
+# 1. Construire l'image Docker localement
+docker build -t devops-project-image:local .
+
+# 2. Lancer le conteneur en montant le fichier contacts.csv en volume
+docker run -d --name devops-project-container -p 5000:5000 \
+  -v ~/DevOps-Project/contacts.csv:/app/contacts.csv \
+  devops-project-image:local
+
+# 3. Accéder à l'application sur http://localhost:5000
+
+# 4. Arrêter et supprimer le conteneur
+docker stop devops-project-container
+docker rm devops-project-container
 ```
 
-Linux/macOS: `python3 -m venv venv`, `source venv/bin/activate`.
-# Docker Setup
+### Sur Windows (PowerShell)
 
-This project is containerized using a `Dockerfile` (`python:3.13-slim`), running `app.py` on port `5000` with persistent CSV storage.
-
-## Prerequisites
-
-- [Docker](https://docs.docker.com/get-docker/)
-
-## File
-
-- `Dockerfile` — Builds the `python:3.13-slim` image, installs dependencies from `requirements.txt`, copies `app.py` and `contacts.csv`, exposes port `5000`, and configures a health check on `http://127.0.0.1:5000/`.
-
-## Build and Run
-
-1. Build the Docker image:
-
-```bash
-docker build -t annuaire-contacts:latest .
 ```
+# 1. Construire l'image Docker localement
+docker build -t devops-project-image:local .
 
-2. Run the container with `contacts.csv` mounted for persistence:
+# 2. Lancer le conteneur en montant le fichier contacts.csv en volume
+docker run -d --name devops-project-container -p 5000:5000 -v "${PWD}\contacts.csv:/app/contacts.csv" devops-project-image:local
 
-- **Linux / macOS / Git Bash:**
-  ```bash
-  docker run -d \
-    --name annuaire-contacts \
-    -p 5000:5000 \
-    -v "$(pwd)/contacts.csv:/app/contacts.csv" \
-    --restart unless-stopped \
-    annuaire-contacts:latest
-  ```
-- **Windows PowerShell:**
-  ```powershell
-  docker run -d --name annuaire-contacts -p 5000:5000 -v "${PWD}/contacts.csv:/app/contacts.csv" --restart unless-stopped annuaire-contacts:latest
-  ```
+# 3. Accéder à l'application sur http://localhost:5000
 
-3. Open the application in your browser:
-
-```text
-http://localhost:5000
+# 4. Arrêter et supprimer le conteneur
+docker stop devops-project-container
+docker rm devops-project-container
 ```
-
-### Useful Docker Commands
-
-- View logs:
-  ```bash
-  docker logs -f annuaire-contacts
-  ```
-- Check container status and health:
-  ```bash
-  docker ps
-  ```
-- Stop and remove the container:
-  ```bash
-  docker stop annuaire-contacts
-  docker rm annuaire-contacts
-  ```
-
-## Persistence & Health Check
-
-- **Data persistence:** Host `./contacts.csv` is bind-mounted to `/app/contacts.csv` in the container, so contact changes persist even if you stop, remove, and recreate the container. Make sure `contacts.csv` exists as a file on the host before starting the container.
-- **Health check:** Docker polls `http://127.0.0.1:5000/` every `30s` (with a `5s` timeout, `5s` start period, and `3` retries).
-
