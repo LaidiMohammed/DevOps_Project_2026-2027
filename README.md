@@ -78,7 +78,9 @@ Ce projet consiste à industrialiser le cycle de vie d'une application web déve
 
 Pour tester l'application localement avec persistance des données dans le fichier `contacts.csv` :
 
-```bash
+### Sur Linux / macOS (Bash)
+
+```
 # 1. Construire l'image Docker localement
 docker build -t devops-project-image:local .
 
@@ -88,4 +90,25 @@ docker run -d --name devops-project-container -p 5000:5000 \
   devops-project-image:local
 
 # 3. Accéder à l'application sur http://localhost:5000
+
+# 4. Arrêter et supprimer le conteneur
+docker stop devops-project-container
+docker rm devops-project-container
 ```
+
+### Sur Windows (PowerShell)
+
+```
+# 1. Construire l'image Docker localement
+docker build -t devops-project-image:local .
+
+# 2. Lancer le conteneur en montant le fichier contacts.csv en volume
+docker run -d --name devops-project-container -p 5000:5000 -v "${PWD}\contacts.csv:/app/contacts.csv" devops-project-image:local
+
+# 3. Accéder à l'application sur http://localhost:5000
+
+# 4. Arrêter et supprimer le conteneur
+docker stop devops-project-container
+docker rm devops-project-container
+```
+
